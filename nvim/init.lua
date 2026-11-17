@@ -84,6 +84,7 @@ vim.keymap.set(
 vim.keymap.set("n", "<leader>t", vim.diagnostic.setqflist, opts)
 
 local highlight_group = vim.api.nvim_create_augroup("YankHighlight", { clear = true })
+
 vim.api.nvim_create_autocmd("TextYankPost", {
   callback = function()
     vim.highlight.on_yank()
@@ -367,7 +368,7 @@ require("conform").setup({
 require("fzf-lua").setup({
   "telescope",
   files = {
-    no_ignore = false,
+    -- no_ignore = false,
   },
 })
 
