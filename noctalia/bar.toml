@@ -3,13 +3,13 @@
 
 [bar.main]
 position           = "top"       # top | bottom | left | right
-enabled            = true
+enabled            = false
 auto_hide          = false       # slide out after pointer leaves; reveal from edge trigger strip
 show_on_workspace_switch = true  # with auto_hide: briefly reveal when the active workspace changes
 reserve_space      = true        # reserve compositor exclusive zone / push windows away
 layer              = "top"       # top | overlay; overlay appears above fullscreen apps
 
-thickness          = 38          # bar cross-axis size in pixels (height for horizontal, width for vertical)
+thickness          = 30         # bar cross-axis size in pixels (height for horizontal, width for vertical)
 background_opacity = 0.0         # 0.0 (transparent) to 1.0 (opaque)
 border             = "outline_variant"   # color role or #RRGGBB for the bar outline
 border_width       = 0.0         # inside outline width in pixels; 0 disables it
@@ -22,9 +22,9 @@ radius_top_right   = 16
 radius_bottom_left = 16
 radius_bottom_right = 16
 concave_edge_corners = false     # carve the screen-edge corners inward; requires margin_edge = 0
-margin_ends        = 16          # inset from each end of the bar along its main axis
+margin_ends        = 6          # inset from each end of the bar along its main axis
 margin_edge        = 8           # distance from the nearest screen edge (positive values float the bar)
-margin_opposite_edge = 4         # extra reserved space on the inward side of the bar (below for top, above for bottom)
+margin_opposite_edge = 0         # extra reserved space on the inward side of the bar (below for top, above for bottom)
 padding            = 8           # main-axis padding from bar edges to start/end widget sections
 widget_spacing     = 6           # gap between widgets within a section
 hover_highlight    = true        # softly tint the widget under the mouse pointer with its foreground color

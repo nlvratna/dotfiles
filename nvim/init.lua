@@ -388,6 +388,10 @@ vim.keymap.set("n", "<leader>k", function()
   require("fzf-lua").lsp_workspace_symbols()
 end)
 
+vim.keymap.set("n", "<leader>b", function()
+  require("fzf-lua").buffers()
+end)
+
 vim.keymap.set("n", "<leader>l", function()
   require("fzf-lua").grep_cWORD()
 end)
