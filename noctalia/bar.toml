@@ -3,7 +3,7 @@
 
 [bar.main]
 position           = "top"       # top | bottom | left | right
-enabled            = false
+enabled            = true
 auto_hide          = false       # slide out after pointer leaves; reveal from edge trigger strip
 show_on_workspace_switch = true  # with auto_hide: briefly reveal when the active workspace changes
 reserve_space      = true        # reserve compositor exclusive zone / push windows away

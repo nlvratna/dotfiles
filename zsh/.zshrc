@@ -30,8 +30,8 @@ HISTSIZE=10000
 SAVEHIST=10000
 HISTCONTROL=ignoreboth
 
-
 bindkey -v
+
 
 #fzf
 source <(fzf --zsh)
@@ -41,8 +41,5 @@ bindkey '^n' history-search-forward
 bindkey -s ^g "tmux-sessionizer\n"
 
 export MANPAGER="nvim +Man!"
-
-eval "$(mise activate zsh)"
-
-alias mt="touch mise.local.toml && mise trust"
+eval "$(direnv hook zsh)"
 
