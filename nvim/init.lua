@@ -1,10 +1,6 @@
 -- https://github.com/mrnugget/vimconfig/blob/master/nvim/init.lua
 --https://github.com/nvim-lua/kickstart.nvim/blob/master/init.lua
 
--- require("vim._core.ui2").enable({
---   enable = true,
--- })
-
 vim.loader.enable()
 
 vim.g.mapleader = " "
@@ -18,8 +14,7 @@ vim.opt.mouse = ""
 vim.wo.number = true
 vim.o.relativenumber = true
 vim.o.autoread = true
--- vim.o.cmdheight = 0
--- vim.o.laststatus = 3
+vim.o.wildmenu = true
 
 vim.o.background = "dark"
 vim.o.showmode = true
@@ -37,7 +32,7 @@ vim.o.writebackup = false
 vim.opt.swapfile = false
 
 vim.o.incsearch = true
-vim.o.hlsearch = true
+vim.o.hlsearch = false
 vim.o.ignorecase = true
 vim.o.smartcase = true
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
@@ -57,6 +52,12 @@ vim.keymap.set({ "n", "v", "x" }, "<leader>p", '"+p', opts)
 
 vim.keymap.set("v", "<leader>g", "$%", opts)
 
+vim.keymap.set("n", "<C-_>", "gcc", { remap = true })
+vim.keymap.set("v", "<C-_>", "gc", { remap = true })
+
+vim.keymap.set("n", "<C-/>", "gcc", { remap = true })
+vim.keymap.set("v", "<C-/>", "gc", { remap = true })
+
 -- Vertical scroll and center
 vim.keymap.set("n", "<C-d>", "<C-d>zz", opts)
 vim.keymap.set("n", "<C-u>", "<C-u>zz", opts)
@@ -75,29 +76,44 @@ vim.keymap.set("v", ">", ">gv", opts)
 -- Keep last yanked when pasting
 vim.keymap.set("v", "p", '"_dP', opts)
 
+---diagnostics
+vim.diagnostic.config({
+  severity_sort = true,
+  float = { border = "rounded", source = "if_many" },
+  -- float = false,
+  underline = { severity = vim.diagnostic.severity.ERROR },
+  virtual_text = false,
+  update_in_insert = false,
+  jump = {
+    on_jump = function(_, bufnr)
+      vim.diagnostic.open_float({
+        bufnr = bufnr,
+        scope = "cursor",
+        focus = false,
+      })
+    end,
+  },
+})
+
 vim.keymap.set(
   "n",
   "<leader>v",
   vim.diagnostic.open_float,
   { desc = "Open floating diagnostic message", silent = true, noremap = true }
 )
-vim.keymap.set("n", "<leader>t", vim.diagnostic.setqflist, opts)
+-- vim.keymap.set("n", "<leader>t", vim.diagnostic.setqflist, opts)
+vim.keymap.set("n", "<leader>t", function()
+  require("fzf-lua").diagnostics_workspace()
+end, opts)
 
 local highlight_group = vim.api.nvim_create_augroup("YankHighlight", { clear = true })
 
 vim.api.nvim_create_autocmd("TextYankPost", {
   callback = function()
-    vim.highlight.on_yank()
+    vim.hl.hl_op()
   end,
   group = highlight_group,
   pattern = "*",
-})
-
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "qf", "help" },
-  callback = function()
-    vim.keymap.set("n", "<Esc>", ":q<CR>", { buffer = true, silent = true })
-  end,
 })
 
 vim.api.nvim_create_autocmd("PackChanged", {
@@ -124,7 +140,6 @@ vim.pack.add({
   "https://github.com/saghen/blink.lib",
   "https://github.com/saghen/blink.cmp",
   "https://github.com/stevearc/conform.nvim",
-  "https://github.com/folke/lazydev.nvim",
   "https://github.com/ibhagwan/fzf-lua",
   "https://github.com/vague-theme/vague.nvim",
   "https://github.com/tpope/vim-fugitive",
@@ -139,38 +154,9 @@ require("vague").setup({
 })
 vim.cmd.colorscheme("vague")
 
-require("rose-pine").setup({
-  variant = "main", -- auto, main, moon, or dawn
-  dark_variant = "main", -- main, moon, or dawn
-  styles = {
-    italic = false,
-  },
-  palette = {
-    main = {
-      base = "none",
-    },
-  },
-  highlight_groups = {
-    -- FzfLuaNormal = { bg = "base" },
-    -- FzfLuaFzfNormal = { bg = "base" },
-    -- FzfLuaBorder = { bg = "base", fg = "base" },
-    -- FzfLuaBackdrop = { bg = "base" },
-    -- FFFNormal = { bg = "none", fg = "base" },
-    -- FFFBorder = { bg = "base" },
-    -- FFFCursor = { bg = "base" },
-    -- TelescopeNormal = { bg = "base", fg = "base" },
-    -- TelescopeResultsNormal = { bg = "base", fg = "base" },
-    -- TelescopePromptsNormal = { bg = "base" },
-    -- TelescopeBorder = { bg = "base" },
-  },
-})
-
 local treesitter_languages = {
   "c",
-  "css",
   "go",
-  "html",
-  "javascript",
   "json",
   "lua",
   "markdown",
@@ -178,10 +164,8 @@ local treesitter_languages = {
   "python",
   "rust",
   "toml",
-  "tsx",
-  "typescript",
-  "vim",
   "odin",
+  "zig",
 }
 require("nvim-treesitter").setup()
 
@@ -213,32 +197,6 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
-vim.diagnostic.config({
-  severity_sort = true,
-  float = { border = "rounded", source = "if_many" },
-  -- float = false,
-  underline = { severity = vim.diagnostic.severity.ERROR },
-  virtual_text = false,
-  update_in_insert = false,
-  jump = {
-    on_jump = function(_, bufnr)
-      vim.diagnostic.open_float({
-        bufnr = bufnr,
-        scope = "cursor",
-        focus = false,
-      })
-    end,
-  },
-})
-
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = "qf",
-  callback = function()
-    vim.opt_local.wrap = true
-    vim.cmd(math.max(math.min(vim.fn.line("$"), 10), 3) .. "wincmd _")
-  end,
-})
-
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("lsp-start", { clear = true }),
   callback = function()
@@ -259,6 +217,11 @@ vim.api.nvim_create_autocmd("LspAttach", {
     -- map("sd", vim.lsp.buf.document_symbol, "")
     map("<leader>o", vim.lsp.buf.code_action, "[C]ode [A]ction", { "n", "x" })
     map("<C-l>", vim.lsp.buf.signature_help, "show help", "i")
+
+    local client = assert(vim.lsp.get_client_by_id(event.data.client_id))
+    if client:supports_method("textDocument/completion") then
+      vim.lsp.completion.enable(true, client.id, event.buf, { autotrigger = true })
+    end
   end,
 })
 
@@ -269,78 +232,68 @@ vim.api.nvim_create_autocmd("LspDetach", {
   end,
 })
 
-local cmp = require("blink-cmp")
-cmp.build():pwait()
+-- https://www.youtube.com/watch?v=s7zb73fgXqU&t=9s
+vim.o.autocomplete = true
+vim.o.autocompletedelay = 50
+vim.o.completeopt = "menu,menuone,noinsert,fuzzy,popup"
+vim.o.pumheight = 5
+vim.o.pumborder = "rounded"
 
-require("lazydev").setup({
-  library = {
-    { path = "${3rd}/luv/library", words = { "vim%.uv" } },
-  },
-})
+-- vim.opt.complete:append("o")
+vim.opt.complete = "o,.,w,b,u"
 
-cmp.setup({
-  keymap = {
-    preset = "default",
-  },
-
-  appearance = {
-    use_nvim_cmp_as_default = true,
-    nerd_font_variant = "mono",
-  },
-  completion = {
-    accept = {
-      auto_brackets = {
-        enabled = false,
-      },
-    },
-    ghost_text = {
-      enabled = false,
-      show_with_selection = false,
-      show_without_menu = false,
-    },
-    documentation = {
-      auto_show = true,
-      treesitter_highlighting = true,
-    },
-
-    menu = {
-      auto_show = true,
-      draw = {
-        columns = {
-          { "label", "label_description", gap = 1 },
-          { "kind_icon", "kind" },
-        },
-        treesitter = { "lsp" },
-      },
-    },
-  },
-
-  cmdline = {
-    enabled = true,
-    completion = {
-      menu = {
-        auto_show = true,
-      },
-    },
-  },
-  sources = {
-    -- add lazydev to your completion providers
-    default = { "lazydev", "lsp", "path", "buffer" },
-    providers = {
-      lazydev = {
-        name = "LazyDev",
-        module = "lazydev.integrations.blink",
-        score_offset = 100,
-      },
-    },
-  },
-})
-
-vim.keymap.set("n", "<C-_>", "gcc", { remap = true })
-vim.keymap.set("v", "<C-_>", "gc", { remap = true })
-
-vim.keymap.set("n", "<C-/>", "gcc", { remap = true })
-vim.keymap.set("v", "<C-/>", "gc", { remap = true })
+-- local cmp = require("blink-cmp")
+-- cmp.build():pwait()
+--
+-- cmp.setup({
+--   keymap = {
+--     preset = "default",
+--   },
+--
+--   appearance = {
+--     use_nvim_cmp_as_default = true,
+--     nerd_font_variant = "mono",
+--   },
+--   completion = {
+--     accept = {
+--       auto_brackets = {
+--         enabled = false,
+--       },
+--     },
+--     ghost_text = {
+--       enabled = false,
+--       show_with_selection = false,
+--       show_without_menu = false,
+--     },
+--     documentation = {
+--       auto_show = true,
+--       treesitter_highlighting = true,
+--     },
+--
+--     menu = {
+--       auto_show = true,
+--       draw = {
+--         columns = {
+--           { "label", "label_description", gap = 1 },
+--           { "kind_icon", "kind" },
+--         },
+--         treesitter = { "lsp" },
+--       },
+--     },
+--   },
+--
+--   cmdline = {
+--     enabled = true,
+--     completion = {
+--       menu = {
+--         auto_show = true,
+--       },
+--     },
+--   },
+--   sources = {
+--     default = { "lsp", "path", "buffer" },
+--   },
+-- })
 
 require("conform").setup({
   formatters_by_ft = {
@@ -353,10 +306,10 @@ require("conform").setup({
     html = { "prettier" },
     json = { "prettier" },
     yaml = { "prettier" },
-    liquid = { "prettier" },
     lua = { "stylua" },
     python = { "black" },
     java = { "google-java-format" },
+    zig = { "zigfmt" },
   },
   format_on_save = {
     lsp_fallback = true,
@@ -368,7 +321,7 @@ require("conform").setup({
 require("fzf-lua").setup({
   "telescope",
   files = {
-    -- no_ignore = false,
+    fd_opts = [[--color=never --type f --type l --exclude .git --exclude target --exclude '.zig-cache' --exclude zig-out --exclude zig-pkg]],
   },
 })
 

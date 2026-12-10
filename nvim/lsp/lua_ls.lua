@@ -1,4 +1,4 @@
---src: https://github.com/neovim/nvim-lspconfig/blob/master/lsp/lua_ls.lua
+-- src: https://github.com/neovim/nvim-lspconfig/blob/master/lsp/lua_ls.lua
 local root_markers1 = {
   ".emmyrc.json",
   ".luarc.json",
@@ -25,18 +25,24 @@ return {
       completion = {
         callSnippet = "Disable",
       },
-    },
-
-    runtime = { version = "LuaJIT" },
-    workspace = {
-      checkThirdParty = true,
-  library = vim.tbl_filter(function(d) --https://github.com/neovim/nvim-lspconfig/issues/3189
-    return not d:match(vim.fn.stdpath('config') .. '/?a?f?t?e?r?')
- end, vim.api.nvim_get_runtime_file('', true))
-    },
-    diagnostics = { disable = { "missing-fields" } },
-    format = {
-      enable = false,
+      runtime = {
+        version = "LuaJIT",
+      },
+      workspace = {
+        checkThirdParty = false,
+        library = vim.tbl_filter(
+          function(d) -- https://github.com/neovim/nvim-lspconfig/issues/3189
+            return not d:match(vim.fn.stdpath("config") .. "/?a?f?t?e?r?")
+          end,
+          vim.api.nvim_get_runtime_file("", true)
+        ),
+      },
+      diagnostics = {
+        disable = { "missing-fields" },
+      },
+      format = {
+        enable = false,
+      },
     },
   },
 }
