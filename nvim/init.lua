@@ -135,15 +135,12 @@ vim.api.nvim_create_autocmd("PackChanged", {
 })
 
 vim.pack.add({
-  { src = "https://github.com/rose-pine/neovim", name = "rose-pine" },
   "https://github.com/nvim-treesitter/nvim-treesitter",
   "https://github.com/saghen/blink.lib",
   "https://github.com/saghen/blink.cmp",
   "https://github.com/stevearc/conform.nvim",
   "https://github.com/ibhagwan/fzf-lua",
   "https://github.com/vague-theme/vague.nvim",
-  "https://github.com/tpope/vim-fugitive",
-  -- "https://github.com/RRethy/base16-nvim",
 })
 
 require("vague").setup({
@@ -215,13 +212,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
     map("gd", vim.lsp.buf.definition, "[G]oto [D]efinition")
     map("gr", vim.lsp.buf.references, "Show References")
     -- map("sd", vim.lsp.buf.document_symbol, "")
-    map("<leader>o", vim.lsp.buf.code_action, "[C]ode [A]ction", { "n", "x" })
-    map("<C-l>", vim.lsp.buf.signature_help, "show help", "i")
-
-    local client = assert(vim.lsp.get_client_by_id(event.data.client_id))
-    if client:supports_method("textDocument/completion") then
-      vim.lsp.completion.enable(true, client.id, event.buf, { autotrigger = true })
-    end
+    map("<C-l>", vim.lsp.buf.signature_help, "Signature Help", "i")
   end,
 })
 
@@ -233,67 +224,68 @@ vim.api.nvim_create_autocmd("LspDetach", {
 })
 
 -- https://www.youtube.com/watch?v=s7zb73fgXqU&t=9s
-vim.o.autocomplete = true
-vim.o.autocompletedelay = 50
-vim.o.completeopt = "menu,menuone,noinsert,fuzzy,popup"
-vim.o.pumheight = 5
-vim.o.pumborder = "rounded"
+-- vim.o.autocomplete = true
+-- vim.o.autocompletedelay = 150
+-- vim.o.completeopt = "menu,menuone,noinsert,fuzzy,popup"
+-- vim.o.pumheight = 5
+-- vim.o.pumborder = "rounded"
+-- vim.o.pummaxwidth = 75
+--
+-- -- vim.opt.complete:append("o")
+-- vim.opt.complete = "o,.,w,b,u" Not good enough
 
--- vim.opt.complete:append("o")
-vim.opt.complete = "o,.,w,b,u"
+local cmp = require("blink-cmp")
+cmp.build():pwait()
 
--- local cmp = require("blink-cmp")
--- cmp.build():pwait()
---
--- cmp.setup({
---   keymap = {
---     preset = "default",
---   },
---
---   appearance = {
---     use_nvim_cmp_as_default = true,
---     nerd_font_variant = "mono",
---   },
---   completion = {
---     accept = {
---       auto_brackets = {
---         enabled = false,
---       },
---     },
---     ghost_text = {
---       enabled = false,
---       show_with_selection = false,
---       show_without_menu = false,
---     },
---     documentation = {
---       auto_show = true,
---       treesitter_highlighting = true,
---     },
---
---     menu = {
---       auto_show = true,
---       draw = {
---         columns = {
---           { "label", "label_description", gap = 1 },
---           { "kind_icon", "kind" },
---         },
---         treesitter = { "lsp" },
---       },
---     },
---   },
---
---   cmdline = {
---     enabled = true,
---     completion = {
---       menu = {
---         auto_show = true,
---       },
---     },
---   },
---   sources = {
---     default = { "lsp", "path", "buffer" },
---   },
--- })
+cmp.setup({
+  keymap = {
+    preset = "default",
+  },
+
+  appearance = {
+    use_nvim_cmp_as_default = true,
+    nerd_font_variant = "mono",
+  },
+  completion = {
+    accept = {
+      auto_brackets = {
+        enabled = false,
+      },
+    },
+    ghost_text = {
+      enabled = false,
+      show_with_selection = false,
+      show_without_menu = false,
+    },
+    documentation = {
+      auto_show = true,
+      treesitter_highlighting = true,
+    },
+
+    menu = {
+      auto_show = true,
+      draw = {
+        columns = {
+          { "label", "label_description", gap = 1 },
+          { "kind_icon", "kind" },
+        },
+        treesitter = { "lsp" },
+      },
+    },
+  },
+
+  cmdline = {
+    enabled = true,
+    completion = {
+      menu = {
+        auto_show = true,
+      },
+    },
+  },
+  sources = {
+    default = { "lsp", "path", "buffer" },
+  },
+})
 
 require("conform").setup({
   formatters_by_ft = {
@@ -347,4 +339,143 @@ end)
 
 vim.keymap.set("n", "<leader>l", function()
   require("fzf-lua").grep_cWORD()
+end)
+
+--Execute Commands in neovim
+local exec = {
+  bufnr = nil,
+  job = nil,
+}
+
+local function buffer()
+  if not exec.bufnr or not vim.api.nvim_buf_is_valid(exec.bufnr) then
+    exec.bufnr = vim.api.nvim_create_buf(true, true)
+    vim.api.nvim_buf_set_name(exec.bufnr, "Command://output")
+  end
+  return exec.bufnr
+end
+
+local function stop_job()
+  if exec.job and exec.job > 0 then
+    local ok, pid = pcall(vim.fn.jobpid, exec.job)
+    if ok and pid and pid > 0 then
+      pcall(vim.uv.kill, -pid, 15)
+    end
+    vim.fn.jobstop(exec.job)
+    exec.job = nil
+  end
+end
+
+local function open_exec()
+  local bufnr = assert(buffer())
+
+  if vim.fn.bufwinid(bufnr) == -1 then
+    vim.api.nvim_open_win(bufnr, false, {
+      split = "below",
+      height = 8,
+      win = 0,
+    })
+  end
+end
+
+local function toggle_exec()
+  local bufnr = buffer()
+  local winid = vim.fn.bufwinid(bufnr)
+
+  if winid ~= -1 then
+    vim.api.nvim_win_close(winid, true)
+  else
+    open_exec()
+  end
+end
+
+vim.api.nvim_create_user_command("Command", function()
+  local raw = vim.fn.input("Command: ")
+  if raw == "" then
+    return
+  end
+
+  local command = vim.split(raw, " ", { trimempty = true })
+  if #command == 0 then
+    return
+  end
+
+  stop_job()
+
+  local bufnr = assert(buffer())
+
+  vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, {})
+
+  local function append_data(_, data)
+    if not data or not vim.api.nvim_buf_is_valid(bufnr) then
+      return false
+    end
+    if data[#data] == "" then
+      table.remove(data)
+    end
+    if #data == 0 then
+      return false
+    end
+    vim.api.nvim_buf_set_lines(bufnr, -1, -1, false, data)
+    return true
+  end
+
+  exec.job = vim.fn.jobstart(command, {
+    on_stdout = append_data,
+    on_stderr = function(_, data)
+      if append_data(_, data) then
+        open_exec()
+      end
+    end,
+  })
+
+  if exec.job <= 0 then
+    print("Failed to start command: " .. raw)
+    exec.job = nil
+  end
+end, {})
+
+vim.api.nvim_create_user_command("CommandStop", stop_job, {})
+vim.api.nvim_create_autocmd("VimLeavePre", { callback = stop_job })
+
+vim.keymap.set("n", "<leader>c", ":Command<CR>")
+vim.keymap.set("n", "<leader>x", ":CommandStop<CR>")
+vim.keymap.set("n", "<leader>z", toggle_exec)
+--Generated by AI
+vim.keymap.set("n", "gF", function()
+  local raw = vim.fn.expand("<cfile>")
+  local file, line = raw:match("^(.-):(%d+)")
+  file = file or raw
+  local lnum = tonumber(line) or 1
+
+  if vim.fn.filereadable(file) == 0 then
+    print("File not found: " .. file)
+    return
+  end
+
+  local target_buf = vim.fn.bufadd(file)
+  vim.fn.bufload(target_buf)
+
+  -- 1. If the file is already visible in another window, jump there
+  local existing_win = vim.fn.bufwinid(target_buf)
+  if existing_win ~= -1 then
+    vim.api.nvim_set_current_win(existing_win)
+    vim.api.nvim_win_set_cursor(existing_win, { lnum, 0 })
+    return
+  end
+
+  local prev_win = vim.fn.win_getid(vim.fn.winnr("#"))
+  if prev_win ~= 0 and prev_win ~= vim.api.nvim_get_current_win() then
+    vim.api.nvim_set_current_win(prev_win)
+    vim.api.nvim_set_current_buf(target_buf)
+    vim.api.nvim_win_set_cursor(prev_win, { lnum, 0 })
+    return
+  end
+
+  local win = vim.api.nvim_open_win(target_buf, true, {
+    split = "above",
+    win = 0,
+  })
+
+  vim.api.nvim_win_set_cursor(win, { lnum, 0 })
 end)
